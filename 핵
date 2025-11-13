@@ -1,0 +1,39 @@
+-- chatspam.lua - "안녕" 무한 스팸 + 토글 + 지연 (밴 방지)
+getgenv().SPAM_MSG = "안녕"  -- 메시지 변경 가능
+getgenv().SPAM_DELAY = 0.6   -- 0.6초 지연 (너무 빠르면 서버 킥)
+getgenv().SPAM_ACTIVE = true -- true=스팸 ON, false=OFF
+
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local TextChatService = game:GetService("TextChatService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local function spamChat()
+    if not getgenv().SPAM_ACTIVE then return end
+    
+    -- 새 채팅 시스템 (TextChatService) 우선
+    pcall(function()
+        local channel = TextChatService.TextChannels.RBXGeneral
+        if channel then
+            channel:SendAsync(getgenv().SPAM_MSG)
+        end
+    end)
+    
+    -- 구 채팅 시스템 (DefaultChatSystemChatEvents) 백업
+    pcall(function()
+        local events = ReplicatedStorage:FindFirstChild("DefaultChatSystemChatEvents")
+        if events then
+            events.SayMessageRequest:FireServer(getgenv().SPAM_MSG, "All")
+        end
+    end)
+end
+
+-- 무한 루프 (리스폰/서버 변경에도 유지)
+spawn(function()
+    while true do
+        wait(getgenv().SPAM_DELAY)
+        spamChat()
+    end
+end)
+
+print("🚀 '안녕' 스팸 활성화됨! (토글: getgenv().SPAM_ACTIVE = false)")
